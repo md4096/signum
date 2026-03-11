@@ -25,7 +25,8 @@ data class JwsCompact(
 ) : JWS() {
 
     val jwsHeader by lazy { JwsHeader.fromParts(plainProtectedHeader, null) }
-
+    val signature by lazy { getSignature(jwsHeader.algorithm, plainSignature) }
+    val signatureInput by lazy { getSignatureInput(plainProtectedHeader, payload) }
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false

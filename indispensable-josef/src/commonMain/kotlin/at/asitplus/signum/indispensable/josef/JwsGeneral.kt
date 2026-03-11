@@ -18,7 +18,8 @@ data class JwsGeneral(
     fun getHeader(index: Int): JwsHeader = with(signatures[index]) {
         JwsHeader.fromParts(plainProtectedHeader, unprotectedHeader)
     }
-
+    fun getSignature(index: Int) = getSignature(getHeader(index).algorithm, signatures[index].plainSignature)
+    fun getSignatureInput(index: Int) = getSignatureInput(signatures[index].plainProtectedHeader, payload)
     /**
      * @return New [JwsGeneral] object with appended Signature
      */

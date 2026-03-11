@@ -56,7 +56,7 @@ data class JwsGeneral(
     }
 
     companion object {
-        //TODO Invoke function
+        operator fun invoke(jwsFlattened: List<JwsFlattened>): JwsGeneral = jwsFlattened.toJwsGeneral()
     }
 }
 

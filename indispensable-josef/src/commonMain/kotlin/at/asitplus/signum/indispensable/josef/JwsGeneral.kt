@@ -15,11 +15,11 @@ data class JwsGeneral(
     val signatures: List<SignatureElement>
 ) : JWS() {
 
-    fun getHeader(index: Int): JwsHeader = with(signatures[index]) {
+    fun getHeaderAt(index: Int): JwsHeader = with(signatures[index]) {
         JwsHeader.fromParts(plainProtectedHeader, unprotectedHeader)
     }
-    fun getSignature(index: Int) = getSignature(getHeader(index).algorithm, signatures[index].plainSignature)
-    fun getSignatureInput(index: Int) = getSignatureInput(signatures[index].plainProtectedHeader, payload)
+    fun getSignatureAt(index: Int) = getSignature(getHeaderAt(index).algorithm, signatures[index].plainSignature)
+    fun getSignatureInputAt(index: Int) = getSignatureInput(signatures[index].plainProtectedHeader, payload)
     /**
      * @return New [JwsGeneral] object with appended Signature
      */

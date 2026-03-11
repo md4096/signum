@@ -66,17 +66,17 @@ data class JwsFlattened(
     }
 }
 
-fun JwsFlattened.toJwsCompact(): JwsCompact =
-    JwsCompact(
+fun JwsFlattened.toJwsCompact(): JwsCompact {
+    require(unprotectedHeader == null) {"Compact Serialization does not support unprotected header"}
+    runCatching { JwsHeader.fromParts(plainProtectedHeader) }.getOrElse { throw IllegalArgumentException("Compact JWS requires protected header to be a valid JwsHeader") }
+    return JwsCompact(
         plainProtectedHeader = requireNotNull(plainProtectedHeader) {
             "Compact JWS requires a protected header"
-        }.also {
-            runCatching { JwsHeader.fromParts(it) }
-                .getOrElse { throw IllegalArgumentException("Compact JWS requires protected header to be a valid JwsHeader") }
         },
         payload = payload,
         plainSignature = plainSignature,
     )
+}
 
 fun List<JwsFlattened>.toJwsGeneral(): JwsGeneral {
     require(isNotEmpty()) { "General JWS requires at least one signature" }

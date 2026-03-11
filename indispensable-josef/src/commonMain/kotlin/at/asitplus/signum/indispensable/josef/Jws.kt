@@ -51,8 +51,11 @@ sealed class JWS {
                 else -> throw SerializationException("Unsupported algorithm for JWS signature element: $algorithm")
             }
 
+        fun getEncodedProtectedHeader(protectedHeader: ByteArray?): String =
+            protectedHeader?.encodeToString(Base64UrlStrict).orEmpty()
+
         fun getSignatureInput(protectedHeader: ByteArray?, payload: ByteArray) =
-            "${protectedHeader?.decodeToString()}.${payload.encodeToString(Base64UrlStrict)}".encodeToByteArray()
+            "${getEncodedProtectedHeader(protectedHeader)}.${payload.encodeToString(Base64UrlStrict)}".encodeToByteArray()
     }
 
     object JwsSerializer: KSerializer<JWS> {

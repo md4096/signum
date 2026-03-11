@@ -284,7 +284,7 @@ data class JwsHeader(
         @SerialName("jwt")
         val attestationJwt: JwsCompact? = null,
         @SerialName("key_attestation")
-        val keyAttestation: String? = null,
+        val keyAttestation: JwsCompact? = null,
         @SerialName("vctm")
         val vcTypeMetadata: Set<String>? = null,
     ) {
@@ -409,7 +409,11 @@ data class JwsHeader(
     @Deprecated("Use [keyAttestation] directly", replaceWith = ReplaceWith("keyAttestation"))
     val keyAttestationParsed: JwsSigned<KeyAttestationJwt>? by lazy {
         keyAttestation?.let {
-            JwsSigned.deserialize<KeyAttestationJwt>(KeyAttestationJwt.serializer(), it, joseCompliantSerializer)
+            JwsSigned.deserialize<KeyAttestationJwt>(
+                KeyAttestationJwt.serializer(),
+                it.toString(),
+                joseCompliantSerializer
+            )
                 .getOrNull()
         }
     }

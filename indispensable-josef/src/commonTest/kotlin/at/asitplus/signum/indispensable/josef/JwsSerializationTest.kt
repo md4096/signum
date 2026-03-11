@@ -6,6 +6,7 @@ import at.asitplus.signum.indispensable.josef.io.joseCompliantSerializer
 import at.asitplus.testballoon.invoke
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.matthewnelson.encoding.core.Decoder.Companion.decodeToByteArray
@@ -92,9 +93,9 @@ val JwsGeneralTest by testSuite {
         val reparsed = joseCompliantSerializer.decodeFromString<JwsFlattened>(serialized)
 
         reparsed shouldBe flattened
-        joseCompliantSerializer.decodeFromString(JsonObject.serializer(), serialized) shouldBe
-            joseCompliantSerializer.decodeFromString(JsonObject.serializer(), joseCompliantSerializer.encodeToString(reparsed))
-
+        with(joseCompliantSerializer) {
+            decodeFromString<JsonObject>(serialized) shouldBe decodeFromString<JsonObject>(encodeToString(reparsed))
+        }
         val general = listOf(flattened).toJwsGeneral()
 
         general.payload shouldBe payload
@@ -161,6 +162,99 @@ val JwsGeneralTest by testSuite {
         appended shouldBe listOf(first, second).toJwsGeneral()
     }
 
+    "general conversions reject empty and mismatched flattened inputs" {
+        val first = flattenedSample(
+            protectedHeader = JwsHeader.Part(algorithm = JwsAlgorithm.Signature.RS256),
+            payload = "payload-1".encodeToByteArray(),
+            plainSignature = byteArrayOf(1),
+        )
+        val second = flattenedSample(
+            protectedHeader = JwsHeader.Part(algorithm = JwsAlgorithm.Signature.RS256),
+            payload = "payload-2".encodeToByteArray(),
+            plainSignature = byteArrayOf(2),
+        )
+
+        val emptyResult = runCatching { emptyList<JwsFlattened>().toJwsGeneral() }
+        val listMismatchResult = runCatching { listOf(first, second).toJwsGeneral() }
+        val appendMismatchResult = runCatching { JwsGeneral(listOf(first)).appendSignature(second) }
+
+        emptyResult.isSuccess shouldBe false
+        emptyResult.exceptionOrNull() shouldBe IllegalArgumentException("General JWS requires at least one signature")
+
+        listMismatchResult.isSuccess shouldBe false
+        listMismatchResult.exceptionOrNull() shouldBe
+                IllegalArgumentException("Additional signed JWS payload must match existing payload")
+
+        appendMismatchResult.isSuccess shouldBe false
+        appendMismatchResult.exceptionOrNull() shouldBe
+                IllegalArgumentException("Additional signed JWS payload must match existing payload")
+    }
+
+    "compact conversion rejects missing protected header and malformed compact strings" {
+        val missingProtectedHeader = JwsFlattened(
+            plainProtectedHeader = null,
+            unprotectedHeader = JwsHeader.Part(keyId = "kid-1"),
+            payload = "payload".encodeToByteArray(),
+            plainSignature = byteArrayOf(1),
+        )
+
+        val missingHeaderResult = runCatching { missingProtectedHeader.toJwsCompact() }
+        val missingPartResult = runCatching { JwsCompact("a.b") }
+        val extraPartResult = runCatching { JwsCompact("a.b.c.d") }
+        val invalidBase64Result = runCatching { JwsCompact("!!.e30.AQ") }
+
+        missingHeaderResult.isSuccess shouldBe false
+        missingHeaderResult.exceptionOrNull() shouldBe
+                IllegalArgumentException("Compact JWS requires a protected header")
+
+        missingPartResult.isSuccess shouldBe false
+        missingPartResult.exceptionOrNull()?.message?.shouldContain("expected 3 parts, got 2")
+
+        extraPartResult.isSuccess shouldBe false
+        extraPartResult.exceptionOrNull()?.message?.shouldContain("expected 3 parts, got 4")
+
+        invalidBase64Result.isSuccess shouldBe false
+        invalidBase64Result.exceptionOrNull()?.message?.shouldContain("Invalid base64url content")
+    }
+
+    "raw-signature decoding rejects MAC algorithms" {
+        val result = runCatching {
+            JWS.getSignature(JwsAlgorithm.MAC.HS256, byteArrayOf(1, 2, 3))
+        }
+
+        result.isSuccess shouldBe false
+        result.exceptionOrNull()?.message?.shouldContain("Unsupported algorithm")
+    }
+
+    "signature and general equality include unprotected headers" {
+        val protectedHeader = JwsProtectedHeaderSerializer.encodeToByteArray(
+            JwsHeader.Part(algorithm = JwsAlgorithm.Signature.RS256)
+        )
+        val signatureA = SignatureElement(
+            plainSignature = byteArrayOf(1),
+            plainProtectedHeader = protectedHeader,
+            unprotectedHeader = JwsHeader.Part(keyId = "kid-a"),
+        )
+        val signatureB = SignatureElement(
+            plainSignature = byteArrayOf(1),
+            plainProtectedHeader = protectedHeader,
+            unprotectedHeader = JwsHeader.Part(keyId = "kid-b"),
+        )
+
+        signatureA shouldNotBe signatureB
+
+        val generalA = JwsGeneral(
+            payload = "payload".encodeToByteArray(),
+            signatures = listOf(signatureA),
+        )
+        val generalB = JwsGeneral(
+            payload = "payload".encodeToByteArray(),
+            signatures = listOf(signatureB),
+        )
+
+        generalA shouldNotBe generalB
+    }
+
     "sealed JWS serializer preserves the concrete JWS form" {
         val compactValue = JwsCompact(compactSerializationAt(1))
         val flattenedValue = flattenedSample(
@@ -198,12 +292,18 @@ val JwsGeneralTest by testSuite {
         val incompleteResult = runCatching {
             joseCompliantSerializer.decodeFromString<JWS>("""{"payload":"e30"}""")
         }
+        val arrayResult = runCatching {
+            joseCompliantSerializer.decodeFromString<JWS>("""[1,2,3]""")
+        }
 
         ambiguousResult.isSuccess shouldBe false
         ambiguousResult.exceptionOrNull()?.message?.shouldContain("must not contain both")
 
         incompleteResult.isSuccess shouldBe false
         incompleteResult.exceptionOrNull()?.message?.shouldContain("must contain 'signature' or 'signatures'")
+
+        arrayResult.isSuccess shouldBe false
+        arrayResult.exceptionOrNull()?.message?.shouldContain("expected a compact string or JSON object")
     }
 }
 

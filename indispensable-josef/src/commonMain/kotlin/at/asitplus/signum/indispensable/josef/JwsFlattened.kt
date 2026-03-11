@@ -68,12 +68,15 @@ data class JwsFlattened(
 
 fun JwsFlattened.toJwsCompact(): JwsCompact =
     JwsCompact(
-        plainProtectedHeader = plainProtectedHeader!!,
+        plainProtectedHeader = requireNotNull(plainProtectedHeader) {
+            "Compact JWS requires a protected header"
+        },
         payload = payload,
         plainSignature = plainSignature,
     )
 
 fun List<JwsFlattened>.toJwsGeneral(): JwsGeneral {
+    require(isNotEmpty()) { "General JWS requires at least one signature" }
     val payload = this[0].payload
     val signatures = this.map {
         require(payload.contentEqualsIfArray(it.payload)) {

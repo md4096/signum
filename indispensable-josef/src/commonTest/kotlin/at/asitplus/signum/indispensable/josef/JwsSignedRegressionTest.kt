@@ -122,7 +122,7 @@ val JwsSignedRegressionTest by testSuite {
 
         regressionCase.legacy.plainSignatureInput.decodeToString().shouldEndWith(".")
         regressionCase.compact.signatureInput.decodeToString().shouldEndWith(".")
-        regressionCase.legacy.serialize() shouldBe compactSerialization(regressionCase.compact)
+        regressionCase.legacy.serialize() shouldBe regressionCase.compact.toString()
 
         JwsSigned.deserialize(regressionCase.legacy.serialize()).getOrThrow().payload shouldBe byteArrayOf()
     }
@@ -175,6 +175,3 @@ private fun compactRegressionCase(
         compact = compact,
     )
 }
-
-private fun compactSerialization(compact: JwsCompact): String =
-    joseCompliantSerializer.encodeToString(JwsCompact.serializer(), compact).removeSurrounding("\"")

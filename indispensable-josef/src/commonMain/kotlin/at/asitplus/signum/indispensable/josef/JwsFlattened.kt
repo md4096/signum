@@ -49,13 +49,13 @@ data class JwsFlattened(
 
     companion object {
         operator fun invoke(
-            protectedHeader: JwsHeader.Part,
-            unprotectedHeader: JwsHeader.Part = JwsHeader.Part(),
+            protectedHeader: JwsHeader.Part?,
+            unprotectedHeader: JwsHeader.Part?,
             payload: ByteArray,
             signer: (JwsAlgorithm, ByteArray) -> ByteArray
         ): JwsFlattened {
             val jwsHeader = JwsHeader.fromParts(protectedHeader, unprotectedHeader)
-            val plainProtectedHeader = JwsProtectedHeaderSerializer.encodeToByteArray(protectedHeader)
+            val plainProtectedHeader = protectedHeader?.let { JwsProtectedHeaderSerializer.encodeToByteArray(it) }
             return JwsFlattened(
                 plainProtectedHeader,
                 unprotectedHeader,
@@ -70,6 +70,9 @@ fun JwsFlattened.toJwsCompact(): JwsCompact =
     JwsCompact(
         plainProtectedHeader = requireNotNull(plainProtectedHeader) {
             "Compact JWS requires a protected header"
+        }.also {
+            runCatching { JwsHeader.fromParts(it) }
+                .getOrElse { throw IllegalArgumentException("Compact JWS requires protected header to be a valid JwsHeader") }
         },
         payload = payload,
         plainSignature = plainSignature,

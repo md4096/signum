@@ -123,16 +123,18 @@ val JwsHeaderPartsTest by testSuite {
         flattened.jwsHeader shouldBe JwsHeader.fromParts(protectedHeader, unprotectedHeader)
     }
 
-    "compact JWS accepts typed protected header" {
-        val protectedHeader = JwsHeader.Part(
+    "compact JWS accepts full headers and serializes their protected part" {
+        val header = JwsHeader(
             algorithm = JwsAlgorithm.Signature.ES256,
             type = "application/example+jwt",
+            keyId = "did:example:signer",
+            vcTypeMetadata = setOf("bWV0YWRhdGE"),
         )
         val payload = "payload".encodeToByteArray()
         var capturedAlgorithm: JwsAlgorithm? = null
 
         val compact = JwsCompact.invoke(
-            protectedHeader = protectedHeader,
+            protectedHeader = header,
             payload = payload,
         ) { algorithm, _ ->
             capturedAlgorithm = algorithm
@@ -140,7 +142,9 @@ val JwsHeaderPartsTest by testSuite {
         }
 
         capturedAlgorithm shouldBe JwsAlgorithm.Signature.ES256
-        compact.jwsHeader shouldBe JwsHeader.fromParts(protectedHeader, null)
+        compact.jwsHeader shouldBe header
+        compact.plainProtectedHeader shouldBe
+                JwsProtectedHeaderSerializer.encodeToByteArray(header.toPart())
     }
 
     "protected header bytes are raw header json bytes" {

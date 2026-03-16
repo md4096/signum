@@ -133,7 +133,7 @@ val JwsHeaderPartsTest by testSuite {
         val payload = "payload".encodeToByteArray()
         var capturedAlgorithm: JwsAlgorithm? = null
 
-        val compact = JwsCompact.invoke(
+        val compact = JwsCompact(
             protectedHeader = header,
             payload = payload,
         ) { algorithm, _ ->

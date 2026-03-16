@@ -3,6 +3,12 @@
 ## NEXT
 * fix build setup on non-macos
 * Fix ASN.1 SET ordering and Tag comparator
+* Rework JWS support around explicit compact, flattened, and general representations
+    * Add sealed `JWS` support with dedicated `JwsCompact`, `JwsFlattened`, `JwsGeneral`
+    * Add conversions between compact, flattened, and general JWS representations
+    * Represent protected and unprotected header fragments explicitly via `JwsHeader.Part`, merging them into a `JwsHeader` only when the combined header is valid
+    * Parse `JwsHeader.attestationJwt` and `JwsHeader.keyAttestation` as `JwsCompact` instead of raw strings
+    * Deprecate `JwsSigned` in favor of `JwsCompact`
 
 ## 3.19.3 / Supreme 0.11.3
 * Support CURSED X.509 Certificate extensions that encode critical=false instead of omitting it

@@ -38,7 +38,7 @@ private val generalVectorSource = joseCompliantSerializer.decodeFromString(JsonO
 private val generalVectorPayload = generalVectorSource[JWS.SerialNames.PAYLOAD]!!.jsonPrimitive.content
 private val generalVectorSignatures = generalVectorSource[JWS.SerialNames.SIGNATURES]!!.jsonArray
 
-val JwsSerializerTest by testSuite {
+val JwsSerializerTest by testSuite(compartment = { TestCompartment.Sequential}) {
     "general JWS keeps vector bytes stable through serialization and flattening" {
         val general = joseCompliantSerializer.decodeFromString<JwsGeneral>(generalVectorJson)
 
@@ -150,6 +150,33 @@ val JwsSerializerTest by testSuite {
         val jsonString = joseCompliantSerializer.encodeToString(JwsCompactStringSerializer, compact)
             .removeSurrounding("\"")
         compactPattern.matches(jsonString) shouldBe true
+    }
+
+    "compact JWS rejects padded base64url segments" {
+        val canonical = JwsCompact.invoke(
+            protectedHeader = JwsHeader(
+                algorithm = JwsAlgorithm.Signature.RS256,
+                keyId = "kid-1",
+            ),
+            payload = "x".encodeToByteArray(),
+        ) { _, _ ->
+            byteArrayOf(1, 2, 3, 4)
+        }.toString()
+        val (protectedSegment, payloadSegment, signatureSegment) = canonical.split('.')
+        val nonCanonical = buildString {
+            append(protectedSegment)
+            append('.')
+            append(payloadSegment.toPaddedBase64UrlVariant())
+            append('.')
+            append(signatureSegment.toPaddedBase64UrlVariant())
+        }
+
+        nonCanonical shouldNotBe canonical
+
+        val result = runCatching { JwsCompact(nonCanonical) }
+
+        result.isSuccess shouldBe false
+        result.shouldBeFailure().message.shouldContain("Trailing = are not supported")
     }
 
     "general to flattened to compact preserves each single-signature view" {
@@ -352,3 +379,8 @@ private fun flattenedSample(
     payload = payload,
     plainSignature = plainSignature,
 )
+
+private fun String.toPaddedBase64UrlVariant(): String = when (length % 2) {
+    1 -> "${this}=="
+    else -> "${this}="
+}

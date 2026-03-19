@@ -68,19 +68,18 @@ data class JwsFlattened(
          *
          * The fragments may be partial, but their merged content must form a valid [JwsHeader].
          */
-        operator fun invoke(
+        suspend operator fun invoke(
             protectedHeader: JwsHeader.Part?,
             unprotectedHeader: JwsHeader.Part?,
             payload: ByteArray,
-            signer: (JwsAlgorithm, ByteArray) -> ByteArray
+            signer: suspend (ByteArray) -> ByteArray
         ): JwsFlattened {
-            val jwsHeader = JwsHeader.fromParts(protectedHeader, unprotectedHeader)
             val plainProtectedHeader = protectedHeader?.let { JwsProtectedHeaderSerializer.encodeToByteArray(it) }
             return JwsFlattened(
                 plainProtectedHeader,
                 unprotectedHeader,
                 payload,
-                signer(jwsHeader.algorithm, getSignatureInput(plainProtectedHeader, payload))
+                signer(getSignatureInput(plainProtectedHeader, payload))
             )
         }
     }

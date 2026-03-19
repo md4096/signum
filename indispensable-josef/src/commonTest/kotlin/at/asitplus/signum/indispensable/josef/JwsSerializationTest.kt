@@ -77,20 +77,17 @@ val JwsSerializerTest by testSuite(compartment = { TestCompartment.Sequential })
         )
         val payload = """{"iss":"https://issuer.example","sub":"alice"}""".encodeToByteArray()
         val plainProtectedHeader = JwsProtectedHeaderSerializer.encodeToByteArray(protectedHeader)
-        var capturedAlgorithm: JwsAlgorithm? = null
         var capturedSignatureInput: ByteArray? = null
 
-        val flattened = JwsFlattened(
+        val flattened = JwsFlattened.invoke(
             protectedHeader = protectedHeader,
             unprotectedHeader = unprotectedHeader,
             payload = payload,
-        ) { algorithm, signatureInput ->
-            capturedAlgorithm = algorithm
+        ) { signatureInput ->
             capturedSignatureInput = signatureInput
             byteArrayOf(1, 2, 3, 4)
         }
 
-        capturedAlgorithm shouldBe JwsHeader.fromParts(protectedHeader, unprotectedHeader).algorithm
         capturedSignatureInput shouldBe JWS.getSignatureInput(plainProtectedHeader, payload)
 
         val serialized = joseCompliantSerializer.encodeToString(flattened)
@@ -137,7 +134,7 @@ val JwsSerializerTest by testSuite(compartment = { TestCompartment.Sequential })
                 type = "application/example+jws",
             ),
             payload = """{"iss":"https://issuer.example","sub":"alice"}""".encodeToByteArray(),
-        ) { _, _ ->
+        ) {
             byteArrayOf(1, 2, 3, 4)
         }
 
@@ -160,7 +157,7 @@ val JwsSerializerTest by testSuite(compartment = { TestCompartment.Sequential })
                 keyId = "kid-1",
             ),
             payload = "x".encodeToByteArray(),
-        ) { _, _ ->
+        ) {
             byteArrayOf(1, 2, 3, 4)
         }.toString()
         val (protectedSegment, payloadSegment, signatureSegment) = canonical.split('.')

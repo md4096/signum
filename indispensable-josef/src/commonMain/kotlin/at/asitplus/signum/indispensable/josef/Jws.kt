@@ -23,12 +23,12 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 @Serializable(with = JWS.JwsSerializer::class)
 sealed class JWS {
-    abstract val payload: ByteArray
+    abstract val plainPayload: ByteArray
 
     fun <P> getPayload(serializer: KSerializer<P>, serialFormat: SerialFormat = joseCompliantSerializer): KmmResult<P> = runCatching {
         when (serialFormat) {
-            is StringFormat -> serialFormat.decodeFromString(serializer, payload.decodeToString())
-            is BinaryFormat -> serialFormat.decodeFromByteArray(serializer, payload)
+            is StringFormat -> serialFormat.decodeFromString(serializer, plainPayload.decodeToString())
+            is BinaryFormat -> serialFormat.decodeFromByteArray(serializer, plainPayload)
             else -> throw NotImplementedError("Unknown serial format $serialFormat")
         }
     }.wrap()

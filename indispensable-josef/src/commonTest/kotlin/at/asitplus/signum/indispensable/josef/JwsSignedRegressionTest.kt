@@ -164,7 +164,7 @@ private fun compactRegressionCase(
     val header = JwsHeader.fromParts(protectedHeader, null)
     val compact = JwsCompact(
         plainProtectedHeader = JwsProtectedHeaderSerializer.encodeToByteArray(protectedHeader),
-        payload = payload,
+        plainPayload = payload,
         plainSignature = plainSignature,
     )
 

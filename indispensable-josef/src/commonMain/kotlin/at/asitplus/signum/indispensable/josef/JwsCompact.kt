@@ -88,16 +88,16 @@ data class JwsCompact(
             }
         }
 
-        operator fun invoke(
+        suspend operator fun invoke(
             protectedHeader: JwsHeader,
             payload: ByteArray,
-            signer: (JwsAlgorithm, ByteArray) -> ByteArray
+            signer: suspend (ByteArray) -> ByteArray
         ): JwsCompact {
             val plainProtectedHeader = JwsProtectedHeaderSerializer.encodeToByteArray(protectedHeader.toPart())
             return JwsCompact(
                 plainProtectedHeader = plainProtectedHeader,
                 payload = payload,
-                plainSignature = signer(protectedHeader.algorithm, getSignatureInput(plainProtectedHeader, payload)),
+                plainSignature = signer(getSignatureInput(plainProtectedHeader, payload)),
             )
         }
     }
